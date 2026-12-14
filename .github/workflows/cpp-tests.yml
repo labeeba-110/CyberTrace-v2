@@ -1,0 +1,58 @@
+﻿name: C++ Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up C++ compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++
+
+      - name: Build and run all test suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/tests
+
+          SOURCES=(
+            backend/src/CyberTraceApp.cpp
+            backend/src/InvestigationManager.cpp
+            backend/src/HistoryStack.cpp
+            backend/src/DeviceManager.cpp
+            backend/src/DeviceList.cpp
+            backend/src/NetworkGraph.cpp
+            backend/src/IncidentManager.cpp
+            backend/src/IncidentList.cpp
+            backend/src/IncidentBST.cpp
+            backend/src/AlertManager.cpp
+            backend/src/AlertQueue.cpp
+          )
+
+          TOTAL=0
+
+          for test_file in tests/*.cpp; do
+            test_name=$(basename "$test_file" .cpp)
+            echo "Building $test_name..."
+
+            g++ -std=c++17 -Wall -Wextra -pedantic \
+              -I backend/include \
+              "${SOURCES[@]}" "$test_file" \
+              -o "build/tests/$test_name"
+
+            echo "Running $test_name..."
+            "build/tests/$test_name"
+            TOTAL=$((TOTAL + 1))
+          done
+
+          echo "All $TOTAL test suites passed."
